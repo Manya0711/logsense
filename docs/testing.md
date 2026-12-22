@@ -37,7 +37,7 @@ The migration test then runs `upgrade head` and `downgrade base` against that da
 Columns use native types (`jsonb`, `timestamptz`); the partial index `ix_log_entries_anomaly_score … WHERE is_anomaly` is created.
 
 Migration `0002` adds GIN trigram indexes for substring search when the `pg_trgm` extension is available.
-**Not yet verified:** the PostgreSQL build used locally ships without `pg_trgm`, so 0002 was a no-op here. It will be verified on the official `postgres:16` image in Phase 7 (Docker / CI).
+The PostgreSQL build used locally ships without `pg_trgm`, so 0002 was a no-op there. CI verifies the index is created on the official `postgres:16` image.
 
 ## 3. Load and performance
 
@@ -107,13 +107,18 @@ Docker is not installed on the development machine, so the images have not been 
 | `scripts/smoke_test.sh` through the dev proxy | Steps 1–5 passed: UI, health, model, upload → 10,000 entries, dashboard total, explanation, PDF. Step 6 (nginx headers) cannot pass without nginx. |
 | Interrupted upload, then restart | Stuck file marked failed with a clear message; completed file untouched |
 
-**Not verified until CI (or `docker compose up`) runs:**
-- the image builds themselves;
-- the nginx config and its security headers;
-- multiple uvicorn workers serving together (Windows cannot share the listening socket, which Linux can);
-- `pg_trgm` index creation on `postgres:16`.
+**Verified in CI** (GitHub Actions, Ubuntu): every item the local run could not check now passes.
 
-The `containers` CI job covers all four.
+- Both images build.
+- The Compose stack starts healthy with 2 API workers.
+- Migration 0002 creates `ix_log_entries_message_trgm` on `postgres:16`.
+- `scripts/smoke_test.sh` passes through nginx, including the security headers.
+- Data survives a backend restart.
+
+The first CI runs found three problems that the Windows environment hid, all fixed:
+- `frontend/.gitignore` ignored the `src/components/logs/` folder, so it was never committed.
+- Upload names were not stripped of Windows-style paths when running on Linux.
+- The smoke test piped `curl` into readers that stop early (SIGPIPE).
 
 ## 7. Open items
 
