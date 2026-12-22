@@ -2,6 +2,8 @@
 
 **AI-powered system log anomaly detection and monitoring.** Upload application logs, and LogSense parses them, scores every event with an Isolation Forest, groups recurring errors, and explains flagged events. Facts are kept apart from hypotheses throughout.
 
+**Live demo: [logsense-h6gc.onrender.com](https://logsense-h6gc.onrender.com/)**. It runs on Render's free plan, so the first visit after a quiet spell takes about a minute to wake. It is a limited demo: 5 MB uploads and rule-based explanations only.
+
 - **Ingest** plain-text, JSON-lines, CSV, syslog and web access logs, up to 50 MB per file. Encodings, multi-line stack traces, duplicates and missing timestamps are handled.
 - **Detect** unusual events with an Isolation Forest over message templates and traffic features. The threshold is tuned on labelled validation data.
 - **Investigate** each anomaly: its score and percentile, why it was flagged, and surrounding events from the same service.
@@ -31,7 +33,7 @@ bash scripts/smoke_test.sh
 
 ## Public demo on Render
 
-`render.yaml` deploys LogSense to [Render](https://render.com)'s free plan as one web
+The live demo at https://logsense-h6gc.onrender.com/ runs this setup. `render.yaml` deploys LogSense to [Render](https://render.com)'s free plan as one web
 service plus a PostgreSQL database. In the Render dashboard choose **New > Blueprint**,
 connect this repository and apply it.
 
