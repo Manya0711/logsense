@@ -96,17 +96,16 @@ jobs:
     name: Docker Compose smoke test
     runs-on: ubuntu-latest
     needs: [ml, backend, frontend]
+    env:
+      # Compose refuses every command without it (see docker-compose.yml).
+      POSTGRES_PASSWORD: ci-only-password
     steps:
       - uses: actions/checkout@v5
       - name: Build and start the stack
-        env:
-          POSTGRES_PASSWORD: ci-only-password
         run: docker compose up -d --build --wait --wait-timeout 300
       - name: Smoke test through nginx
         run: bash scripts/smoke_test.sh
       - name: Restart keeps data and recovers cleanly
-        env:
-          POSTGRES_PASSWORD: ci-only-password
         run: |
           docker compose restart backend
           docker compose up -d --wait --wait-timeout 120
@@ -116,6 +115,4 @@ jobs:
         run: docker compose logs --no-color
       - name: Stop
         if: always()
-        env:
-          POSTGRES_PASSWORD: ci-only-password
         run: docker compose down -v
