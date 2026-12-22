@@ -6,6 +6,7 @@ Pipeline: read -> decode -> parse -> clean -> score -> categorise -> group patte
 from __future__ import annotations
 
 import logging
+import re
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
@@ -49,10 +50,26 @@ class StoredUpload:
     file_format: str
 
 
+_CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
+
+
+def _client_basename(filename: str) -> str:
+    """The file name without any client-supplied directories, on every OS.
+
+    `Path(...).name` only splits on the server's own separator, so on Linux a
+    Windows path like "..\\..\\win.ini.log" would survive whole. Split on both.
+    """
+    name = re.split(r"[\\/]", filename)[-1]
+    name = _CONTROL_CHARS.sub("", name).strip().lstrip(".")
+    return name[:255]
+
+
 def _validate_filename(filename: str | None, settings: Settings) -> tuple[str, str]:
     if not filename:
         raise ValidationFailed("Uploaded file has no filename.")
-    name = Path(filename).name[:255]  # strip any client-supplied directories
+    name = _client_basename(filename)
+    if not name:
+        raise ValidationFailed("Uploaded file has no filename.")
     ext = Path(name).suffix.lower()
     if ext not in settings.allowed_extensions:
         raise UnsupportedMediaType(
