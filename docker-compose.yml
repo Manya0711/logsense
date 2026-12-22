@@ -1,0 +1,65 @@
+# LogSense: PostgreSQL + API + web UI.
+#   cp .env.example .env      # then set POSTGRES_PASSWORD (and optionally an LLM key)
+#   docker compose up --build
+# Open http://localhost:8080. The database and API are not published to the host.
+
+name: logsense
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: logsense
+      POSTGRES_USER: logsense
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U logsense -d logsense"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: logsense-api:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://logsense:${POSTGRES_PASSWORD}@db:5432/logsense
+      ENVIRONMENT: production
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-50}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
+      # The UI is served from the same origin through nginx, so CORS is not needed.
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-none}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-claude-opus-5-5}
+      LLM_EFFORT: ${LLM_EFFORT:-medium}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-60}
+      LLM_REFUSAL_FALLBACK: ${LLM_REFUSAL_FALLBACK:-true}
+    volumes:
+      - uploads:/app/data
+
+  frontend:
+    build:
+      context: frontend
+    image: logsense-web:latest
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      API_UPSTREAM: http://backend:8000
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+
+volumes:
+  pgdata:
+  uploads:

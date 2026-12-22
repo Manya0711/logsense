@@ -1,0 +1,354 @@
+{
+  "model_version": "if-v1",
+  "trained_at": "2026-12-21T14:56:39.090243+00:00",
+  "params": {
+    "n_estimators": 300,
+    "max_samples": 256,
+    "svd_components": 3,
+    "tfidf_max_features": 1000,
+    "random_state": 42,
+    "max_reasons": 3,
+    "reason_tail": 0.05
+  },
+  "threshold": 0.552438,
+  "threshold_selection": "max F1 on the validation split",
+  "score_note": "Scores are uncalibrated Isolation Forest scores (higher = more unusual), not probabilities.",
+  "dataset": {
+    "total": {
+      "events": 14347,
+      "anomalies": 646,
+      "anomaly_rate": 0.045,
+      "start": "2024-05-06T00:03:45.472000+00:00",
+      "end": "2024-05-12T23:59:11.133000+00:00"
+    },
+    "train": {
+      "events": 8608,
+      "anomalies": 400,
+      "anomaly_rate": 0.0465,
+      "start": "2024-05-06T00:03:45.472000+00:00",
+      "end": "2024-05-10T08:00:10.240000+00:00"
+    },
+    "validation": {
+      "events": 2869,
+      "anomalies": 175,
+      "anomaly_rate": 0.061,
+      "start": "2024-05-10T08:01:40.905000+00:00",
+      "end": "2024-05-11T14:05:17.264000+00:00"
+    },
+    "test": {
+      "events": 2870,
+      "anomalies": 71,
+      "anomaly_rate": 0.0247,
+      "start": "2024-05-11T14:05:20.052000+00:00",
+      "end": "2024-05-12T23:59:11.133000+00:00"
+    }
+  },
+  "validation": {
+    "precision": 0.8351,
+    "recall": 0.8971,
+    "f1": 0.865,
+    "false_positive_rate": 0.0115,
+    "confusion_matrix": {
+      "tn": 2663,
+      "fp": 31,
+      "fn": 18,
+      "tp": 157
+    },
+    "flagged": 188,
+    "roc_auc": 0.9918,
+    "pr_auc": 0.8798
+  },
+  "test": {
+    "baseline_model": {
+      "precision": 0.562,
+      "recall": 0.9577,
+      "f1": 0.7083,
+      "false_positive_rate": 0.0189,
+      "confusion_matrix": {
+        "tn": 2746,
+        "fp": 53,
+        "fn": 3,
+        "tp": 68
+      },
+      "flagged": 121,
+      "roc_auc": 0.9927,
+      "pr_auc": 0.8859,
+      "recall_by_type": {
+        "http_500_spike": {
+          "events": 25,
+          "detected": 25,
+          "recall": 1.0
+        },
+        "latency_spike": {
+          "events": 22,
+          "detected": 22,
+          "recall": 1.0
+        },
+        "off_hours_admin": {
+          "events": 3,
+          "detected": 0,
+          "recall": 0.0
+        },
+        "rare_message": {
+          "events": 3,
+          "detected": 3,
+          "recall": 1.0
+        },
+        "timeout_cascade": {
+          "events": 18,
+          "detected": 18,
+          "recall": 1.0
+        }
+      }
+    },
+    "per_file_model": {
+      "precision": 0.4406,
+      "recall": 0.8873,
+      "f1": 0.5888,
+      "false_positive_rate": 0.0286,
+      "confusion_matrix": {
+        "tn": 2719,
+        "fp": 80,
+        "fn": 8,
+        "tp": 63
+      },
+      "flagged": 143,
+      "roc_auc": 0.9896,
+      "pr_auc": 0.8008,
+      "recall_by_type": {
+        "http_500_spike": {
+          "events": 25,
+          "detected": 25,
+          "recall": 1.0
+        },
+        "latency_spike": {
+          "events": 22,
+          "detected": 18,
+          "recall": 0.8182
+        },
+        "off_hours_admin": {
+          "events": 3,
+          "detected": 0,
+          "recall": 0.0
+        },
+        "rare_message": {
+          "events": 3,
+          "detected": 2,
+          "recall": 0.6667
+        },
+        "timeout_cascade": {
+          "events": 18,
+          "detected": 18,
+          "recall": 1.0
+        }
+      }
+    },
+    "rule_error_level": {
+      "precision": 0.4646,
+      "recall": 0.6479,
+      "f1": 0.5412,
+      "false_positive_rate": 0.0189,
+      "confusion_matrix": {
+        "tn": 2746,
+        "fp": 53,
+        "fn": 25,
+        "tp": 46
+      },
+      "flagged": 99,
+      "recall_by_type": {
+        "http_500_spike": {
+          "events": 25,
+          "detected": 25,
+          "recall": 1.0
+        },
+        "latency_spike": {
+          "events": 22,
+          "detected": 0,
+          "recall": 0.0
+        },
+        "off_hours_admin": {
+          "events": 3,
+          "detected": 0,
+          "recall": 0.0
+        },
+        "rare_message": {
+          "events": 3,
+          "detected": 3,
+          "recall": 1.0
+        },
+        "timeout_cascade": {
+          "events": 18,
+          "detected": 18,
+          "recall": 1.0
+        }
+      }
+    }
+  },
+  "holdout": {
+    "seed": 2025,
+    "threshold": 0.57626,
+    "dataset": {
+      "events": 2891,
+      "anomalies": 170,
+      "anomaly_rate": 0.0588,
+      "start": "2024-05-11T15:08:15.130000+00:00",
+      "end": "2024-05-12T23:58:55.469000+00:00"
+    },
+    "test": {
+      "baseline_model": {
+        "precision": 0.9091,
+        "recall": 0.9412,
+        "f1": 0.9249,
+        "false_positive_rate": 0.0059,
+        "confusion_matrix": {
+          "tn": 2705,
+          "fp": 16,
+          "fn": 10,
+          "tp": 160
+        },
+        "flagged": 176,
+        "roc_auc": 0.9937,
+        "pr_auc": 0.9251,
+        "recall_by_type": {
+          "db_pool_exhaustion": {
+            "events": 48,
+            "detected": 47,
+            "recall": 0.9792
+          },
+          "http_500_spike": {
+            "events": 39,
+            "detected": 39,
+            "recall": 1.0
+          },
+          "latency_spike": {
+            "events": 12,
+            "detected": 12,
+            "recall": 1.0
+          },
+          "off_hours_admin": {
+            "events": 1,
+            "detected": 0,
+            "recall": 0.0
+          },
+          "oom_restart_loop": {
+            "events": 10,
+            "detected": 5,
+            "recall": 0.5
+          },
+          "rare_message": {
+            "events": 4,
+            "detected": 1,
+            "recall": 0.25
+          },
+          "timeout_cascade": {
+            "events": 56,
+            "detected": 56,
+            "recall": 1.0
+          }
+        }
+      },
+      "per_file_model": {
+        "precision": 0.5625,
+        "recall": 0.4765,
+        "f1": 0.5159,
+        "false_positive_rate": 0.0232,
+        "confusion_matrix": {
+          "tn": 2658,
+          "fp": 63,
+          "fn": 89,
+          "tp": 81
+        },
+        "flagged": 144,
+        "roc_auc": 0.9757,
+        "pr_auc": 0.7218,
+        "recall_by_type": {
+          "db_pool_exhaustion": {
+            "events": 48,
+            "detected": 8,
+            "recall": 0.1667
+          },
+          "http_500_spike": {
+            "events": 39,
+            "detected": 39,
+            "recall": 1.0
+          },
+          "latency_spike": {
+            "events": 12,
+            "detected": 11,
+            "recall": 0.9167
+          },
+          "off_hours_admin": {
+            "events": 1,
+            "detected": 0,
+            "recall": 0.0
+          },
+          "oom_restart_loop": {
+            "events": 10,
+            "detected": 0,
+            "recall": 0.0
+          },
+          "rare_message": {
+            "events": 4,
+            "detected": 1,
+            "recall": 0.25
+          },
+          "timeout_cascade": {
+            "events": 56,
+            "detected": 22,
+            "recall": 0.3929
+          }
+        }
+      },
+      "rule_error_level": {
+        "precision": 0.7177,
+        "recall": 0.8824,
+        "f1": 0.7916,
+        "false_positive_rate": 0.0217,
+        "confusion_matrix": {
+          "tn": 2662,
+          "fp": 59,
+          "fn": 20,
+          "tp": 150
+        },
+        "flagged": 209,
+        "recall_by_type": {
+          "db_pool_exhaustion": {
+            "events": 48,
+            "detected": 48,
+            "recall": 1.0
+          },
+          "http_500_spike": {
+            "events": 39,
+            "detected": 39,
+            "recall": 1.0
+          },
+          "latency_spike": {
+            "events": 12,
+            "detected": 0,
+            "recall": 0.0
+          },
+          "off_hours_admin": {
+            "events": 1,
+            "detected": 0,
+            "recall": 0.0
+          },
+          "oom_restart_loop": {
+            "events": 10,
+            "detected": 5,
+            "recall": 0.5
+          },
+          "rare_message": {
+            "events": 4,
+            "detected": 2,
+            "recall": 0.5
+          },
+          "timeout_cascade": {
+            "events": 56,
+            "detected": 56,
+            "recall": 1.0
+          }
+        }
+      }
+    }
+  }
+}
