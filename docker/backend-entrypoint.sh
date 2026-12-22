@@ -17,7 +17,8 @@ case "${1:-serve}" in
   serve)
     prepare
     echo "Starting API with ${WEB_CONCURRENCY} worker(s)..."
-    exec uvicorn app.asgi:app --host 0.0.0.0 --port 8000 \
+    # PORT is set by hosts such as Render; Compose uses the default.
+    exec uvicorn app.asgi:app --host 0.0.0.0 --port "${PORT:-8000}" \
       --workers "${WEB_CONCURRENCY}" --proxy-headers --forwarded-allow-ips='*' \
       --no-server-header
     ;;

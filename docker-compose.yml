@@ -25,6 +25,7 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
+      target: runtime
     image: logsense-api:latest
     restart: unless-stopped
     depends_on:

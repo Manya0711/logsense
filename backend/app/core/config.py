@@ -53,6 +53,27 @@ class Settings(BaseSettings):
     # Let the API retry on another model if the requested one declines (safety refusal).
     llm_refusal_fallback: bool = True
 
+    # Single-service deployments (e.g. Render): serve the built web UI from this folder.
+    # Unset = API only (the Compose setup serves the UI from nginx instead).
+    static_dir: Path | None = None
+    # Demo deployments: a log file processed once at start-up while the database has no data.
+    demo_seed_file: Path | None = None
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _psycopg_driver(cls, value: object) -> object:
+        # Hosts such as Render hand out postgres:// or postgresql:// URLs; use psycopg 3.
+        if isinstance(value, str):
+            for prefix in ("postgres://", "postgresql://"):
+                if value.startswith(prefix):
+                    return "postgresql+psycopg://" + value[len(prefix):]
+        return value
+
+    @field_validator("static_dir", "demo_seed_file", mode="before")
+    @classmethod
+    def _blank_path_is_none(cls, value: object) -> object:
+        return None if isinstance(value, str) and not value.strip() else value
+
     @field_validator("llm_api_key", mode="before")
     @classmethod
     def _blank_key_is_none(cls, value: object) -> object:

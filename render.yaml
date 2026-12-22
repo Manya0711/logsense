@@ -1,0 +1,44 @@
+# Render Blueprint: LogSense as a public demo on Render's free plan.
+# In the Render dashboard: New > Blueprint, pick this repository, Apply.
+#
+# Free-plan facts to know (https://render.com/docs/free):
+# - the web service sleeps after 15 minutes without traffic; the next visit wakes it (~1 min)
+# - the free database is deleted 30 days after creation unless upgraded
+# - the disk is not persistent: uploaded files are processed, then may be lost; results
+#   live in the database
+#
+# Demo limits: 5 MB uploads, AI explanations off (rule-based explanations only), and the
+# sample log loaded once into an empty database.
+
+services:
+  - type: web
+    name: logsense
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: logsense-db
+          property: connectionString
+      # One process: the free instance has 512 MB of memory and 0.1 CPU.
+      - key: WEB_CONCURRENCY
+        value: "1"
+      - key: MAX_UPLOAD_MB
+        value: "5"
+      - key: LLM_PROVIDER
+        value: none
+      - key: DEMO_SEED_FILE
+        value: /app/demo/sample_app.log
+      # The UI is served from the same origin, so no cross-origin access is allowed.
+      - key: CORS_ORIGINS
+        value: ""
+
+databases:
+  - name: logsense-db
+    plan: free
+    databaseName: logsense
+    user: logsense

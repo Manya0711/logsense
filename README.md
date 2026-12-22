@@ -29,6 +29,25 @@ To check a running stack end to end:
 bash scripts/smoke_test.sh
 ```
 
+## Public demo on Render
+
+`render.yaml` deploys LogSense to [Render](https://render.com)'s free plan as one web
+service plus a PostgreSQL database. In the Render dashboard choose **New > Blueprint**,
+connect this repository and apply it.
+
+- The default target of `backend/Dockerfile` is a single image: the API also serves the
+  built web UI (`STATIC_DIR`), with the same security headers as the nginx setup.
+- It runs as a limited demo: 5 MB uploads, AI explanations off, and
+  `datasets/samples/sample_app.log` loaded once into an empty database (`DEMO_SEED_FILE`),
+  in the background after start-up.
+- There is no login: anyone with the link can upload files and change anomaly status.
+- Free-plan limits: the service sleeps after 15 idle minutes (about a minute to wake),
+  has 0.1 CPU and 512 MB of memory, and the free database is deleted 30 days after it is
+  created unless upgraded. See [Render's free plan](https://render.com/docs/free).
+
+The CI job "Single-service image (Render)" builds this image and checks it with the same
+settings.
+
 ## Architecture
 
 ```

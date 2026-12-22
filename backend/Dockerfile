@@ -1,6 +1,10 @@
 # syntax=docker/dockerfile:1.7
-# LogSense API. Build from the repository root:
-#   docker build -f backend/Dockerfile -t logsense-api .
+# LogSense images. Build from the repository root.
+#   --target runtime  the API alone (Compose puts nginx and the web UI in front of it)
+#   (default)         one image with the API serving the web UI too: for hosts that run
+#                     a single service, such as Render (see render.yaml)
+#   docker build -f backend/Dockerfile --target runtime -t logsense-api .
+#   docker build -f backend/Dockerfile -t logsense .
 
 ARG PYTHON_VERSION=3.11
 
@@ -49,6 +53,24 @@ USER logsense
 EXPOSE 8000
 VOLUME ["/app/data"]
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \
-  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4).status == 200 else 1)"
+  CMD python -c "import os,urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:%s/api/health' % os.environ.get('PORT', '8000'), timeout=4).status == 200 else 1)"
 ENTRYPOINT ["logsense-entrypoint"]
 CMD ["serve"]
+
+# ---------------------------------------------------------------- web UI build
+FROM node:22-alpine AS web
+WORKDIR /web
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+# Same origin: the API serves the UI, so the browser calls /api directly.
+ENV VITE_API_URL=/api
+RUN npm run build
+
+# ---------------------------------------------------------------- single service (default)
+# The API image plus the built UI and a sample log for demo seeding. Last stage on
+# purpose: hosts that cannot pick a build target (Render) build this one.
+FROM runtime AS single
+COPY --from=web --chown=logsense:logsense /web/dist /app/web
+COPY --chown=logsense:logsense datasets/samples/sample_app.log /app/demo/sample_app.log
+ENV STATIC_DIR=/app/web

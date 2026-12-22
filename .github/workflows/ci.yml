@@ -116,3 +116,61 @@ jobs:
       - name: Stop
         if: always()
         run: docker compose down -v
+
+  single-image:
+    name: Single-service image (Render)
+    runs-on: ubuntu-latest
+    needs: [ml, backend, frontend]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: logsense
+          POSTGRES_USER: logsense
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U logsense -d logsense"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build the default image, as Render does
+        run: docker build -f backend/Dockerfile -t logsense-single .
+      - name: Start it with the settings from render.yaml
+        # A plain postgresql:// URL and PORT=10000, as Render provides them.
+        run: |
+          docker run -d --name logsense --network host \
+            -e DATABASE_URL=postgresql://logsense:ci-only-password@127.0.0.1:5432/logsense \
+            -e PORT=10000 -e WEB_CONCURRENCY=1 -e MAX_UPLOAD_MB=5 -e LLM_PROVIDER=none \
+            -e DEMO_SEED_FILE=/app/demo/sample_app.log -e CORS_ORIGINS= \
+            logsense-single
+          for i in $(seq 1 60); do curl -fsS http://localhost:10000/api/health && break; sleep 2; done
+          curl -fsS http://localhost:10000/api/health
+      - name: Web UI, deep links and headers
+        run: |
+          page=$(curl -fsS -D headers.txt http://localhost:10000/anomalies/1)
+          echo "$page" | grep -q 'id="root"' || { echo "::error::SPA shell not served"; exit 1; }
+          grep -qi '^content-security-policy:' headers.txt || { echo "::error::CSP header missing"; exit 1; }
+          asset=$(echo "$page" | grep -o '/assets/[^"]*\.js' | head -1)
+          curl -fsS -o /dev/null "http://localhost:10000$asset"
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:10000/api/nope)
+          [ "$code" = 404 ] || { echo "::error::unknown API path returned $code"; exit 1; }
+      - name: Demo data loads by itself
+        run: |
+          for i in $(seq 1 90); do
+            status=$(curl -fsS http://localhost:10000/api/logs/files | python3 -c "import json,sys; d=json.load(sys.stdin)['items']; print(d[0]['status'] if d else 'none')")
+            [ "$status" = completed ] && break
+            [ "$status" = failed ] && { echo "::error::demo seed failed"; exit 1; }
+            sleep 2
+          done
+          [ "$status" = completed ] || { echo "::error::demo seed did not finish (last: $status)"; exit 1; }
+          curl -fsS http://localhost:10000/api/dashboard/summary | python3 -c "import json,sys; k=json.load(sys.stdin)['kpis']; print(k); assert k['total_logs'] == 10000, k"
+      - name: Restart does not load it twice
+        run: |
+          docker restart logsense
+          for i in $(seq 1 60); do curl -fsS http://localhost:10000/api/health && break; sleep 2; done
+          sleep 5
+          curl -fsS http://localhost:10000/api/logs/files | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['total'] == 1, d"
+      - name: Logs on failure
+        if: failure()
+        run: docker logs logsense

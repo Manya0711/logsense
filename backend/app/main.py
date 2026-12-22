@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,6 +17,8 @@ from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.db.session import build_engine, build_session_factory
 from app.llm.providers import LLMProvider, build_provider
+from app.services.demo import start_demo_seeding
+from app.web import mount_web_ui
 
 API_DESCRIPTION = """
 LogSense ingests application/server logs, detects anomalous events with an
@@ -73,7 +77,14 @@ def create_app(
         format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
     )
 
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        if settings.demo_seed_file is not None:
+            start_demo_seeding(app.state.session_factory, app.state.scorer, settings)
+        yield
+
     app = FastAPI(
+        lifespan=lifespan,
         title=settings.app_name,
         version="0.1.0",
         description=API_DESCRIPTION,
@@ -104,4 +115,6 @@ def create_app(
     for module in (logs, dashboard, anomalies, errors, reports, system):
         api.include_router(module.router)
     app.include_router(api)
+    if settings.static_dir is not None:
+        mount_web_ui(app, settings.static_dir)
     return app
